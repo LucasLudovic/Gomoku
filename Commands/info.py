@@ -1,8 +1,9 @@
 import logging
 from typing import List
+from Game.game import Game
 from Types.state import State
 
-def handle_info(command: str) -> State:
+def handle_info(game: Game, command: str) -> State:
     # parameters: List[str] = []
     #
     # line = input()

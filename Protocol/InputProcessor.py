@@ -3,12 +3,14 @@ from typing import Callable
 from Commands.about import handle_about
 from Commands.end import handle_end
 from Commands.info import handle_info
+from Commands.start import handle_start
+from Game.game import Game
 from Types.state import State
 
 
-COMMAND_MAPPINGS: dict[str, Callable[[str], State]] = {
+COMMAND_MAPPINGS: dict[str, Callable[[Game, str], State]] = {
     "ABOUT": handle_about,
-    # "START": handle_start,
+    "START": handle_start,
     "END": handle_end,
     "INFO": handle_info,
     # "BEGIN": handle_begin,
@@ -25,11 +27,11 @@ class InputProcessor:
         return inputToProcess
 
     @staticmethod
-    def handleInput(line: str) -> State:
+    def handleInput(game: Game, line: str) -> State:
         result: State = State.RUN
         try:
             command: str = line.split()[0]
-            result: State = COMMAND_MAPPINGS[command](line);
+            result: State = COMMAND_MAPPINGS[command](game, line);
         except TypeError:
             print("Unknown command")
         finally:
