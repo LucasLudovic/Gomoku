@@ -4,7 +4,7 @@ from config import CONFIG
 
 
 def handle_about(game: Game, cmd: str) -> State:
-    msg: str = f'name="{CONFIG["Author"]}", version="{CONFIG["Version"]}", author="{CONFIG["Author"]}", country="{CONFIG["Country"]}"'
+    msg: str = f'name="{CONFIG["Name"]}", version="{CONFIG["Version"]}", author="{CONFIG["Author"]}", country="{CONFIG["Country"]}"'
 
     print(msg)
     return State.RUN
