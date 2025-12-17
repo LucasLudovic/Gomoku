@@ -10,12 +10,25 @@ class Stone(Enum):
 class Game:
     def __init__(self, board_size: int = 20):
         self.resetBoard(board_size)
+        self.isInit = False
 
     def resetBoard(self, board_size: int = 20):
         self.boardSize: int = board_size
         self.board: List[List[Stone]] = []
         for _ in range(self.boardSize):
             self.board.append([Stone.NO_STONE for _ in range(self.boardSize)])
+        self.isInit = True
+
+    def getIsInit(self) -> bool:
+        return self.isInit
+
+    def getIsVanilla(self) -> bool:
+        for row in range(self.boardSize):
+            for column in range(self.boardSize):
+                if self.board[row][column] != Stone.NO_STONE:
+                    return False
+        return True
+                    
 
     def placeStone(self, stone: Stone, row: int, column: int) -> bool:
         if self.board[row][column] != Stone.NO_STONE:
@@ -26,7 +39,6 @@ class Game:
     def computeMove(self) -> tuple[int, int]:
         for row in range(self.boardSize):
             for column in range(self.boardSize):
-                if self.board[row][column] == Stone.NO_STONE:
-                    self.board[row][column] = Stone.BRAIN
+                if self.placeStone(Stone.BRAIN, row, column):
                     return row, column
         raise Exception("ERROR no move available")

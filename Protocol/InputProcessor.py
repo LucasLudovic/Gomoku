@@ -1,6 +1,7 @@
 from typing import Callable
 
 from Commands.about import handle_about
+from Commands.begin import handle_begin
 from Commands.end import handle_end
 from Commands.info import handle_info
 from Commands.start import handle_start
@@ -14,7 +15,7 @@ COMMAND_MAPPINGS: dict[str, Callable[[Game, str], State]] = {
     "START": handle_start,
     "END": handle_end,
     "INFO": handle_info,
-    # "BEGIN": handle_begin,
+    "BEGIN": handle_begin,
     "TURN": handle_turn,
     # "BOARD": handle_board,
 }

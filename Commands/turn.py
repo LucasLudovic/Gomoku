@@ -3,6 +3,10 @@ from Types.state import State
 
 
 def handle_turn(game: Game, cmd: str) -> State:
+    if not game.getIsInit():
+        print("ERROR board is not init yet")
+        return State.RUN
+
     cmd_split = cmd.split()
     if len(cmd_split) != 2:
         print("ERROR wrong number of parameters")
