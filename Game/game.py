@@ -4,8 +4,8 @@ from enum import Enum, auto
 
 class Stone(Enum):
     NO_STONE = auto()
-    PLAYER1 = auto()
-    PLAYER2 = auto()
+    BRAIN = auto()
+    OPPONENT = auto()
 
 class Game:
     def __init__(self, board_size: int = 20):
@@ -22,3 +22,11 @@ class Game:
             return False
         self.board[row][column] = stone
         return True
+
+    def computeMove(self) -> tuple[int, int]:
+        for row in range(self.boardSize):
+            for column in range(self.boardSize):
+                if self.board[row][column] == Stone.NO_STONE:
+                    self.board[row][column] = Stone.BRAIN
+                    return row, column
+        raise Exception("ERROR no move available")

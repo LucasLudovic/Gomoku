@@ -1,0 +1,20 @@
+from Game.game import Game, Stone
+from Types.state import State
+
+
+def handle_turn(game: Game, cmd: str) -> State:
+    cmd_split = cmd.split()
+    if len(cmd_split) != 2:
+        print("ERROR wrong number of parameters")
+    try:
+        [row, column] = [int(value) for value in cmd_split[1].split(',')]
+        result: bool = game.placeStone(Stone.OPPONENT, row, column)
+        if result == False:
+            print("ERROR Unable to place on board")
+            return State.RUN
+        row, column = game.computeMove()
+        print(f'{row},{column}')
+    except:
+        print("ERROR unable to get command")
+    finally:
+        return State.RUN
