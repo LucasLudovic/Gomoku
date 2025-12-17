@@ -1,7 +1,7 @@
-from enum import Enum
+from enum import Enum, auto
 
 class State(Enum):
-    RUN = 0
-    END = 1
+    RUN = auto()
+    END = auto()
 
 
