@@ -8,12 +8,13 @@ def handle_board(game: Game, cmd: str):
         try:
             row, column, player = [int(value) for value in line.split(',')]
             stone_to_place = Stone.BRAIN if player == 1 else Stone.OPPONENT
-            game.placeStone(stone_to_place, row, column)
-            line = input()
-            print(line)
+            result: bool = game.placeStone(stone_to_place, row, column)
+            if result == False:
+                print("ERROR stone placed at a wrong place")
         except:
             print("ERROR wrong value")
-            pass
+        finally:
+            line = input()
     row, column = game.computeMove()
     print(f'{row},{column}')
     return State.RUN
