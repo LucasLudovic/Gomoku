@@ -2,6 +2,8 @@ from typing import List
 
 from enum import Enum, auto
 
+from Types.state import State
+
 class Stone(Enum):
     NO_STONE = auto()
     BRAIN = auto()
@@ -61,3 +63,29 @@ class Game:
                         print("O", end="|")
             print("")
             print(line)
+
+    def check_horizontal_win(self, boardSlice: List[List[Stone]], stone: Stone) -> State:
+        nb_rows = len(boardSlice)
+        nb_cols = len(boardSlice[0])
+
+        for row in range(nb_rows):
+            for column_start in range(nb_cols - 4):
+                if boardSlice[row][column_start] == stone == boardSlice[row][column_start + 1] == boardSlice[row][column_start + 2] == boardSlice[row][column_start + 3] == boardSlice[row][column_start + 4]:
+                    if stone == Stone.OPPONENT:
+                        return State.LOSE
+                    elif stone == Stone.BRAIN:
+                        return State.WIN
+        return State.RUN
+
+    def checkWin(self, stone: Stone, row: int, column: int) -> State:
+        row_min = max(0, row - 5)
+        row_max = min(self.boardSize, row + 6) 
+        column_min = max(0, column - 5)
+        column_max = min(self.boardSize, column + 6) 
+
+        boardSlice: List[List[Stone]] = [self.board[r][column_min: column_max] for r in range(row_min, row_max)]
+
+        self.check_horizontal_win(boardSlice, stone)
+        # self.check_vertical_win()
+        # self.check_diagonal_win()
+        return State.RUN
