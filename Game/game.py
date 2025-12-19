@@ -45,3 +45,19 @@ class Game:
                 if self.placeStone(Stone.BRAIN, row, column):
                     return row, column
         raise Exception("ERROR no move available")
+
+    def displayBoard(self) -> None:
+        line: str = '-' * self.boardSize * 2
+        print(line)
+        for row in range(self.boardSize):
+            print('|', end="")
+            for column in range(self.boardSize):
+                match self.board[row][column]:
+                    case Stone.NO_STONE:
+                        print(" ", end="|")
+                    case Stone.BRAIN:
+                        print("X", end="|")
+                    case Stone.OPPONENT:
+                        print("O", end="|")
+            print("")
+            print(line)
