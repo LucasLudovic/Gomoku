@@ -20,6 +20,6 @@ def handle_board(game: Game, cmd: str):
             print("ERROR wrong value")
         finally:
             line = input()
-    column, row = game.computeMove()
+    row, column = game.computeMove()
     print(f'{column},{row}')
     return State.RUN

@@ -11,5 +11,5 @@ def handle_begin(game: Game, cmd: str) -> State:
         print("ERROR game already started")
         return State.RUN
     row, column = game.computeMove()
-    print(f'{row},{column}')
+    print(f'{column},{row}')
     return State.RUN

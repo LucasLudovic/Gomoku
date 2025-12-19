@@ -16,7 +16,7 @@ def handle_turn(game: Game, cmd: str) -> State:
         if result == False:
             print("ERROR Unable to place on board")
             return State.RUN
-        column, row = game.computeMove()
+        row, column = game.computeMove()
         print(f'{column},{row}')
     except:
         print("ERROR unable to get command")
