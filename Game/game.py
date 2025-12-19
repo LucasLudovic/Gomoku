@@ -4,10 +4,12 @@ from enum import Enum, auto
 
 from Types.state import State
 
+
 class Stone(Enum):
     NO_STONE = auto()
     BRAIN = auto()
     OPPONENT = auto()
+
 
 class Game:
     def __init__(self, board_size: int = 20):
@@ -31,7 +33,6 @@ class Game:
                 if self.board[row][column] != Stone.NO_STONE:
                     return False
         return True
-                    
 
     def placeStone(self, stone: Stone, row: int, column: int) -> bool:
         if row >= self.boardSize or column >= self.boardSize:
@@ -49,10 +50,10 @@ class Game:
         raise Exception("ERROR no move available")
 
     def displayBoard(self) -> None:
-        line: str = '-' * self.boardSize * 2
+        line: str = "-" * self.boardSize * 2
         print(line)
         for row in range(self.boardSize):
-            print('|', end="")
+            print("|", end="")
             for column in range(self.boardSize):
                 match self.board[row][column]:
                     case Stone.NO_STONE:
@@ -66,8 +67,7 @@ class Game:
 
     def check_horizontal_win(self, stone: Stone, row: int, column: int) -> bool:
         column_min = max(0, column - 5)
-        column_max = min(self.boardSize, column + 6) 
-
+        column_max = min(self.boardSize, column + 6)
         in_a_row_stones: int = 0
 
         for i in range(column_min, column_max):
@@ -79,15 +79,50 @@ class Game:
                 in_a_row_stones = 0
         return False
 
-    def checkWin(self, stone: Stone, row: int, column: int) -> State:
+    def check_vertical_win(self, stone: Stone, row: int, column: int) -> bool:
         row_min = max(0, row - 5)
-        row_max = min(self.boardSize, row + 6) 
-        column_min = max(0, column - 5)
-        column_max = min(self.boardSize, column + 6) 
+        row_max = min(self.boardSize, row + 6)
+        in_a_row_stones: int = 0
 
+        for i in range(row_min, row_max):
+            if self.board[i][column] == stone:
+                in_a_row_stones += 1
+                if in_a_row_stones == 5:
+                    return True
+            else:
+                in_a_row_stones = 0
+        return False
+
+    def check_diagonal_win(self, stone: Stone, row: int, column: int) -> bool:
+        for delta_row, delta_col in [(-1, -1), (-1, 1)]:
+            stones_count = 1
+
+            for direction in [1, -1]:
+                step_row = row + delta_row * direction
+                step_column = column + delta_col * direction
+
+                while (
+                    0 <= step_row < self.boardSize
+                    and 0 <= step_column < self.boardSize
+                    and self.board[step_row][step_column] == stone
+                ):
+                    stones_count += 1
+                    step_row += delta_row * direction
+                    step_column += delta_col * direction
+
+            if stones_count >= 5:
+                return True
+
+        return False
+
+    def checkWin(self, stone: Stone, row: int, column: int) -> State:
         result: bool = self.check_horizontal_win(stone, row, column)
-        if result == True:
+        if result:
             return State.WIN if stone == Stone.BRAIN else State.LOSE
-        # self.check_vertical_win()
-        # self.check_diagonal_win()
+        result: bool = self.check_vertical_win(stone, row, column)
+        if result:
+            return State.WIN if stone == Stone.BRAIN else State.LOSE
+        result: bool = self.check_diagonal_win(stone, row, column)
+        if result:
+            return State.WIN if stone == Stone.BRAIN else State.LOSE
         return State.RUN
