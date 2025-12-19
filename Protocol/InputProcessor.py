@@ -1,6 +1,7 @@
 from typing import Callable
 
 from Commands.about import handle_about
+from Commands.actions import handle_actions
 from Commands.begin import handle_begin
 from Commands.board import handle_board
 from Commands.disp import handle_disp
@@ -23,6 +24,7 @@ COMMAND_MAPPINGS: dict[str, Callable[[Game, str], State]] = {
     "TURN": handle_turn,
     "BOARD": handle_board,
     "DISP": handle_disp,
+    "ACTIONS": handle_actions,
 }
 
 
@@ -38,7 +40,7 @@ class InputProcessor:
         result: State = State.RUN
         try:
             command: str = line.split()[0]
-            result: State = COMMAND_MAPPINGS[command](game, line);
+            result: State = COMMAND_MAPPINGS[command.upper()](game, line)
         except TypeError:
             print("Unknown command")
         finally:
