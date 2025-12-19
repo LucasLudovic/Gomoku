@@ -65,7 +65,7 @@ class Game:
             print("")
             print(line)
 
-    def check_horizontal_win(self, stone: Stone, row: int, column: int) -> bool:
+    def checkHorizontalWin(self, stone: Stone, row: int, column: int) -> bool:
         column_min = max(0, column - 5)
         column_max = min(self.boardSize, column + 6)
         in_a_row_stones: int = 0
@@ -79,7 +79,7 @@ class Game:
                 in_a_row_stones = 0
         return False
 
-    def check_vertical_win(self, stone: Stone, row: int, column: int) -> bool:
+    def checkVerticalWin(self, stone: Stone, row: int, column: int) -> bool:
         row_min = max(0, row - 5)
         row_max = min(self.boardSize, row + 6)
         in_a_row_stones: int = 0
@@ -93,7 +93,7 @@ class Game:
                 in_a_row_stones = 0
         return False
 
-    def check_diagonal_win(self, stone: Stone, row: int, column: int) -> bool:
+    def checkDiagonalWin(self, stone: Stone, row: int, column: int) -> bool:
         for delta_row, delta_col in [(-1, -1), (-1, 1)]:
             stones_count = 1
 
@@ -116,13 +116,22 @@ class Game:
         return False
 
     def checkWin(self, stone: Stone, row: int, column: int) -> State:
-        result: bool = self.check_horizontal_win(stone, row, column)
+        result: bool = self.checkHorizontalWin(stone, row, column)
         if result:
             return State.WIN if stone == Stone.BRAIN else State.LOSE
-        result: bool = self.check_vertical_win(stone, row, column)
+        result: bool = self.checkVerticalWin(stone, row, column)
         if result:
             return State.WIN if stone == Stone.BRAIN else State.LOSE
-        result: bool = self.check_diagonal_win(stone, row, column)
+        result: bool = self.checkDiagonalWin(stone, row, column)
         if result:
             return State.WIN if stone == Stone.BRAIN else State.LOSE
         return State.RUN
+
+    def getAvailableAction(self) -> List[tuple[int, int]]:
+        available_actions: List[tuple[int, int]] = [
+            (j, i)
+            for i in range(self.boardSize)
+            for j in range(self.boardSize)
+            if self.board[i][j] == Stone.NO_STONE
+        ]
+        return available_actions
