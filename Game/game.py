@@ -42,12 +42,65 @@ class Game:
         self.board[row][column] = stone
         return True
 
-    def computeMove(self) -> tuple[int, int]:
+    def evaluate(self) -> int:
         for row in range(self.boardSize):
             for column in range(self.boardSize):
-                if self.placeStone(Stone.BRAIN, row, column):
-                    return row, column
-        raise Exception("ERROR no move available")
+                if self.checkWin(Stone.BRAIN, row, column) == State.WIN:
+                    return 1000
+                if self.checkWin(Stone.OPPONENT, row, column) == State.WIN:
+                    return -1000
+        return 0
+
+    def is_terminal(self) -> bool:
+        score = self.evaluate()
+        if score == 1000 or score == -1000:
+            return True
+        if len(self.getAvailableAction()) == 0:
+            return True
+        return False
+
+
+    def minmax(self, depth: int, maximazingPlayer: bool) -> float:
+        if self.is_terminal() or depth == 0:
+            return self.evaluate()
+
+        if maximazingPlayer:
+            maxEval: float = float("-inf")
+            for (row, column) in self.getAvailableAction():
+                self.placeStone(Stone.BRAIN, row, column)
+                eval = self.minmax(depth - 1, False)
+                self.board[row][column] = Stone.NO_STONE
+                maxEval = max(maxEval, eval)
+                return maxEval
+
+        else:
+            minEval: float = float("+inf")
+            for (row, column) in self.getAvailableAction():
+                self.placeStone(Stone.OPPONENT, row, column)
+                eval = self.minmax(depth - 1, True)
+                self.board[row][column] = Stone.NO_STONE
+                minEval = min(minEval, eval)
+                return minEval
+        return 0
+
+    def computeMove(self) -> tuple[int, int]:
+        bestScore: float = float("-inf")
+        bestMove: tuple[int, int] | None = None
+    
+        for (row, column) in self.getAvailableAction():
+            self.placeStone(Stone.BRAIN, row, column)
+            score = self.minmax(2, False)
+            self.board[row][column] = Stone.NO_STONE
+        
+            if score > bestScore:
+                bestScore = score
+                bestMove = (row, column)
+    
+        if bestMove is None:
+            raise Exception("ERROR no move available")
+    
+        self.placeStone(Stone.BRAIN, bestMove[0], bestMove[1])
+        return bestMove
 
     def displayBoard(self) -> None:
         line: str = "-" * self.boardSize * 2
@@ -129,7 +182,7 @@ class Game:
 
     def getAvailableAction(self) -> List[tuple[int, int]]:
         available_actions: List[tuple[int, int]] = [
-            (j, i)
+            (i, j)
             for i in range(self.boardSize)
             for j in range(self.boardSize)
             if self.board[i][j] == Stone.NO_STONE
