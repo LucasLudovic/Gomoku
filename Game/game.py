@@ -4,7 +4,6 @@ from enum import Enum, auto
 
 from Types.state import State
 
-
 class Stone(Enum):
     NO_STONE = auto()
     BRAIN = auto()
@@ -21,6 +20,7 @@ class Game:
             self.boardSize: int = board_size
         self.board: List[List[Stone]] = []
         for _ in range(self.boardSize):
+            # Vérifier dans les deux sens de chaque direction
             self.board.append([Stone.NO_STONE for _ in range(self.boardSize)])
         self.isInit = True
 
@@ -43,13 +43,15 @@ class Game:
         return True
 
     def evaluate(self) -> int:
+        score: int = 0
+    
         for row in range(self.boardSize):
             for column in range(self.boardSize):
                 if self.checkWin(Stone.BRAIN, row, column) == State.WIN:
                     return 1000
                 if self.checkWin(Stone.OPPONENT, row, column) == State.WIN:
                     return -1000
-        return 0
+        return score
 
     def is_terminal(self) -> bool:
         score = self.evaluate()
@@ -60,41 +62,50 @@ class Game:
         return False
 
 
-    def minmax(self, depth: int, maximazingPlayer: bool) -> float:
+    def alpha_beta_minmax(self, depth: int, alpha, beta, maximazingPlayer: bool) -> float:
         if self.is_terminal() or depth == 0:
             return self.evaluate()
 
         if maximazingPlayer:
             maxEval: float = float("-inf")
-            for (row, column) in self.getAvailableAction():
+            for (column, row) in self.getAvailableAction():
                 self.placeStone(Stone.BRAIN, row, column)
-                eval = self.minmax(depth - 1, False)
+                eval = self.alpha_beta_minmax(depth - 1, alpha, beta, False)
                 self.board[row][column] = Stone.NO_STONE
                 maxEval = max(maxEval, eval)
-                return maxEval
+                alpha = max(alpha, eval)
+                if beta <= alpha:
+                    break
+            return maxEval
 
         else:
             minEval: float = float("+inf")
-            for (row, column) in self.getAvailableAction():
+            for (column, row) in self.getAvailableAction():
                 self.placeStone(Stone.OPPONENT, row, column)
-                eval = self.minmax(depth - 1, True)
+                eval = self.alpha_beta_minmax(depth - 1, alpha, beta,True)
                 self.board[row][column] = Stone.NO_STONE
                 minEval = min(minEval, eval)
-                return minEval
-        return 0
+                beta = min(beta, eval)
+                if beta <= alpha:
+                    break
+            return minEval
 
     def computeMove(self) -> tuple[int, int]:
         bestScore: float = float("-inf")
         bestMove: tuple[int, int] | None = None
+        alpha = float("-inf")
+        beta = float("+inf")
     
-        for (row, column) in self.getAvailableAction():
+        for (column, row) in self.getAvailableAction():
             self.placeStone(Stone.BRAIN, row, column)
-            score = self.minmax(2, False)
+            score = self.alpha_beta_minmax(2, alpha, beta, False)
             self.board[row][column] = Stone.NO_STONE
         
             if score > bestScore:
                 bestScore = score
                 bestMove = (row, column)
+
+            alpha = max(alpha, score)
     
         if bestMove is None:
             raise Exception("ERROR no move available")
@@ -118,73 +129,44 @@ class Game:
             print("")
             print(line)
 
-    def checkHorizontalWin(self, stone: Stone, row: int, column: int) -> bool:
-        column_min = max(0, column - 5)
-        column_max = min(self.boardSize, column + 6)
-        in_a_row_stones: int = 0
-
-        for i in range(column_min, column_max):
-            if self.board[row][i] == stone:
-                in_a_row_stones += 1
-                if in_a_row_stones == 5:
-                    return True
-            else:
-                in_a_row_stones = 0
-        return False
-
-    def checkVerticalWin(self, stone: Stone, row: int, column: int) -> bool:
-        row_min = max(0, row - 5)
-        row_max = min(self.boardSize, row + 6)
-        in_a_row_stones: int = 0
-
-        for i in range(row_min, row_max):
-            if self.board[i][column] == stone:
-                in_a_row_stones += 1
-                if in_a_row_stones == 5:
-                    return True
-            else:
-                in_a_row_stones = 0
-        return False
-
-    def checkDiagonalWin(self, stone: Stone, row: int, column: int) -> bool:
-        for delta_row, delta_col in [(-1, -1), (-1, 1)]:
-            stones_count = 1
-
-            for direction in [1, -1]:
-                step_row = row + delta_row * direction
-                step_column = column + delta_col * direction
-
-                while (
-                    0 <= step_row < self.boardSize
-                    and 0 <= step_column < self.boardSize
-                    and self.board[step_row][step_column] == stone
-                ):
-                    stones_count += 1
-                    step_row += delta_row * direction
-                    step_column += delta_col * direction
-
-            if stones_count >= 5:
-                return True
-
-        return False
-
     def checkWin(self, stone: Stone, row: int, column: int) -> State:
-        result: bool = self.checkHorizontalWin(stone, row, column)
-        if result:
-            return State.WIN if stone == Stone.BRAIN else State.LOSE
-        result: bool = self.checkVerticalWin(stone, row, column)
-        if result:
-            return State.WIN if stone == Stone.BRAIN else State.LOSE
-        result: bool = self.checkDiagonalWin(stone, row, column)
-        if result:
-            return State.WIN if stone == Stone.BRAIN else State.LOSE
+        directions = [(0, 1), (1, 0), (1, 1), (1, -1)]
+        
+        for delta_row, delta_col in directions:
+            count = 1
+            
+            for direction in [1, -1]:
+                r, c = row + delta_row * direction, column + delta_col * direction
+                
+                while (0 <= r < self.boardSize and 
+                       0 <= c < self.boardSize and 
+                       self.board[r][c] == stone):
+                    count += 1
+                    r += delta_row * direction
+                    c += delta_col * direction
+            
+            if count >= 5:
+                return State.WIN if stone == Stone.BRAIN else State.LOSE
+        
         return State.RUN
 
     def getAvailableAction(self) -> List[tuple[int, int]]:
-        available_actions: List[tuple[int, int]] = [
-            (i, j)
-            for i in range(self.boardSize)
-            for j in range(self.boardSize)
-            if self.board[i][j] == Stone.NO_STONE
-        ]
-        return available_actions
+        if self.getIsVanilla():
+            center = self.boardSize // 2
+            return [(center, center)]
+        
+        available_actions_set = set()
+        radius = 1
+        
+        for i in range(self.boardSize):
+            for j in range(self.boardSize):
+                if self.board[i][j] != Stone.NO_STONE:
+                    for di in range(-radius, radius + 1):
+                        for dj in range(-radius, radius + 1):
+                            ni, nj = i + di, j + dj
+                            if (0 <= ni < self.boardSize and 
+                                0 <= nj < self.boardSize and 
+                                self.board[ni][nj] == Stone.NO_STONE):
+                                available_actions_set.add((nj, ni))
+        
+        return list(available_actions_set)
