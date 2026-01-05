@@ -3,8 +3,8 @@ from Types.state import State
 
 
 def handle_board(game: Game, cmd: str):
-    line = input()
-    while line.strip() != "DONE":
+    line = input().strip()
+    while line != "DONE":
         try:
             column, row, player = [int(value) for value in line.split(',')]
             if player == 1:
@@ -19,7 +19,7 @@ def handle_board(game: Game, cmd: str):
         except:
             print("ERROR wrong value")
         finally:
-            line = input()
+            line = input().strip()
     row, column = game.computeMove()
     print(f'{column},{row}')
     return State.RUN
