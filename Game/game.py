@@ -1,18 +1,15 @@
+import random
 from typing import List
-from enum import Enum, auto
+from AI.persistent_mcts import PersistentMCTS
 from Types.state import State
-
-
-class Stone(Enum):
-    NO_STONE = auto()
-    BRAIN = auto()
-    OPPONENT = auto()
+from Types.stone import Stone
 
 
 class Game:
     def __init__(self, board_size: int = 20):
         self.resetBoard(board_size)
         self.isInit = False
+        random.seed()
 
     def resetBoard(self, board_size: int = 20, keep_dim: bool = False):
         if not keep_dim:
@@ -40,157 +37,12 @@ class Game:
         self.board[row][column] = stone
         return True
 
-    def evaluate(self) -> int:
-        for row in range(self.boardSize):
-            for column in range(self.boardSize):
-                if self.board[row][column] == Stone.BRAIN:
-                    if self.checkWin(Stone.BRAIN, row, column) == State.WIN:
-                        return 1000
-                elif self.board[row][column] == Stone.OPPONENT:
-                    if self.checkWin(Stone.OPPONENT, row, column) == State.WIN:
-                        return -1000
-
-        score = 0
-        score += self.evaluateThreats(Stone.BRAIN) * 10
-        score -= self.evaluateThreats(Stone.OPPONENT) * 10
-
-        return score
-
-    def evaluateThreats(self, stone: Stone) -> int:
-        threats = 0
-        directions = [(0, 1), (1, 0), (1, 1), (1, -1)]
-
-        for row in range(self.boardSize):
-            for column in range(self.boardSize):
-                if self.board[row][column] == stone:
-                    for delta_row, delta_col in directions:
-                        count = 1
-                        row_value = row + delta_row
-                        column_value = column + delta_col
-                        while (
-                            0 <= row_value < self.boardSize
-                            and 0 <= column_value < self.boardSize
-                            and self.board[row_value][column_value] == stone
-                        ):
-                            count += 1
-                            row_value += delta_row
-                            column_value += delta_col
-
-                        if count == 4:
-                            threats += 5
-                        elif count == 3:
-                            threats += 2
-
-        return threats
-
-    def is_terminal(self) -> bool:
-        score = self.evaluate()
-        if score == 1000 or score == -1000:
-            return True
-        if len(self.getAvailableAction()) == 0:
-            return True
-        return False
-
-    def alpha_beta_minmax(
-        self, depth: int, alpha, beta, maximazingPlayer: bool
-    ) -> float:
-        if self.is_terminal() or depth == 0:
-            return self.evaluate()
-
-        if maximazingPlayer:
-            maxEval: float = -999999
-            for column, row in self.getAvailableAction():
-                self.placeStone(Stone.BRAIN, row, column)
-                eval = self.alpha_beta_minmax(depth - 1, alpha, beta, False)
-                self.board[row][column] = Stone.NO_STONE
-                maxEval = max(maxEval, eval)
-                alpha = max(alpha, eval)
-                if beta <= alpha:
-                    break
-            return maxEval
-
-        else:
-            minEval: float = 999999
-            for column, row in self.getAvailableAction():
-                self.placeStone(Stone.OPPONENT, row, column)
-                eval = self.alpha_beta_minmax(depth - 1, alpha, beta, True)
-                self.board[row][column] = Stone.NO_STONE
-                minEval = min(minEval, eval)
-                beta = min(beta, eval)
-                if beta <= alpha:
-                    break
-            return minEval
-
-    def checkThreat(
-        self, stone: Stone, row: int, column: int, threat_length: int
-    ) -> bool:
-        directions = [(0, 1), (1, 0), (1, 1), (1, -1)]
-
-        for delta_row, delta_col in directions:
-            count = 1
-
-            for direction in [1, -1]:
-                current_row = row + delta_row * direction
-                current_column = column + delta_col * direction
-
-                while (
-                    0 <= current_row < self.boardSize
-                    and 0 <= current_column < self.boardSize
-                    and self.board[current_row][current_column] == stone
-                ):
-                    count += 1
-                    current_row += delta_row * direction
-                    current_column += delta_col * direction
-
-            if count >= threat_length:
-                return True
-
-        return False
-
     def computeMove(self) -> tuple[int, int]:
-        for column, row in self.getAvailableAction():
+        if True:
+            mcts: PersistentMCTS = PersistentMCTS()
+            column, row = mcts.mcts_search(self.board, iterations=100, boardSize=self.boardSize)
             self.placeStone(Stone.BRAIN, row, column)
-            if self.checkWin(Stone.BRAIN, row, column) == State.WIN:
-                return (row, column)
-            self.board[row][column] = Stone.NO_STONE
-
-        for column, row in self.getAvailableAction():
-            self.placeStone(Stone.OPPONENT, row, column)
-            if self.checkWin(Stone.OPPONENT, row, column) == State.WIN:
-                self.board[row][column] = Stone.NO_STONE
-                self.placeStone(Stone.BRAIN, row, column)
-                return (row, column)
-            self.board[row][column] = Stone.NO_STONE
-
-        for column, row in self.getAvailableAction():
-            self.placeStone(Stone.OPPONENT, row, column)
-            if self.checkThreat(Stone.OPPONENT, row, column, 4):
-                self.board[row][column] = Stone.NO_STONE
-                self.placeStone(Stone.BRAIN, row, column)
-                return (row, column)
-            self.board[row][column] = Stone.NO_STONE
-
-        bestScore: float = -999999
-        bestMove: tuple[int, int] | None = None
-        alpha = -999999
-        beta = 999999
-
-        for column, row in self.getAvailableAction():
-            self.placeStone(Stone.BRAIN, row, column)
-            score = self.alpha_beta_minmax(2, alpha, beta, False)
-            self.board[row][column] = Stone.NO_STONE
-
-            if score > bestScore:
-                bestScore = score
-                bestMove = (row, column)
-
-            alpha = max(alpha, score)
-
-        if bestMove is None:
-            raise Exception("ERROR no move available")
-
-        self.placeStone(Stone.BRAIN, bestMove[0], bestMove[1])
-        return bestMove
+            return row, column
 
     def displayBoard(self) -> None:
         line: str = "-" * self.boardSize * 2
