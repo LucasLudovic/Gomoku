@@ -41,7 +41,7 @@ class InputProcessor:
         try:
             command: str = line.split()[0]
             result: State = COMMAND_MAPPINGS[command.upper()](game, line)
-        except TypeError:
-            print("Unknown command")
+        except TypeError as e:
+            print(f"Unknown command: {e}")
         finally:
             return result

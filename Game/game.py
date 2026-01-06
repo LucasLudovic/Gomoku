@@ -40,7 +40,7 @@ class Game:
     def computeMove(self) -> tuple[int, int]:
         if True:
             mcts: PersistentMCTS = PersistentMCTS()
-            column, row = mcts.mcts_search(self.board, iterations=100, boardSize=self.boardSize)
+            row, column = mcts.mcts_search(self.board, iterations=1000, boardSize=self.boardSize)
             self.placeStone(Stone.BRAIN, row, column)
             return row, column
 
@@ -83,27 +83,3 @@ class Game:
                 return State.WIN if stone == Stone.BRAIN else State.LOSE
 
         return State.RUN
-
-    def getAvailableAction(self) -> List[tuple[int, int]]:
-        if self.getIsVanilla():
-            center = self.boardSize // 2
-            return [(center, center)]
-
-        available_actions_set = set()
-        radius = 1
-
-        for row in range(self.boardSize):
-            for column in range(self.boardSize):
-                if self.board[row][column] != Stone.NO_STONE:
-                    for i in range(-radius, radius + 1):
-                        for j in range(-radius, radius + 1):
-                            ni = row + i
-                            nj = column + j
-                            if (
-                                0 <= ni < self.boardSize
-                                and 0 <= nj < self.boardSize
-                                and self.board[ni][nj] == Stone.NO_STONE
-                            ):
-                                available_actions_set.add((nj, ni))
-
-        return list(available_actions_set)

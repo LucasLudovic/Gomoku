@@ -46,39 +46,107 @@ class MCTSNode:
             return [(center_position, center_position)]
 
         adjacent_actions_set = set()
-        neighborhood_radius = 3
+        neighborhood_radius = 2
 
         for row_index in range(self.boardSize):
             for col_index in range(self.boardSize):
                 if state[row_index][col_index] != Stone.NO_STONE:
-                    for delta_row in range(-neighborhood_radius, neighborhood_radius + 1):
-                        for delta_col in range(-neighborhood_radius, neighborhood_radius + 1):
+                    for delta_row in range(
+                        -neighborhood_radius, neighborhood_radius + 1
+                    ):
+                        for delta_col in range(
+                            -neighborhood_radius, neighborhood_radius + 1
+                        ):
                             neighbor_row = row_index + delta_row
                             neighbor_col = col_index + delta_col
-                            
-                            if (0 <= neighbor_row < self.boardSize and 
-                                0 <= neighbor_col < self.boardSize):
+
+                            if (
+                                0 <= neighbor_row < self.boardSize
+                                and 0 <= neighbor_col < self.boardSize
+                            ):
                                 if state[neighbor_row][neighbor_col] == Stone.NO_STONE:
-                                    adjacent_actions_set.add((neighbor_col, neighbor_row))
+                                    adjacent_actions_set.add(
+                                        (neighbor_row, neighbor_col)
+                                    )
 
         return list(adjacent_actions_set)
 
     def get_current_player(self, state: List[List[Stone]]) -> Player:
-        player_stones = sum(row.count(Stone.BRAIN) for row in state)
-        brain_stones = sum(row.count(Stone.OPPONENT) for row in state)
+        player_stones = sum(row.count(Stone.OPPONENT) for row in state)
+        brain_stones = sum(row.count(Stone.BRAIN) for row in state)
         return Player.BRAIN if player_stones == brain_stones else Player.OPPONENT
 
     def is_terminal(self) -> bool:
         return True if len(self.get_available_actions(self.state)) == 0 else False
 
+    def count_continuous(self, state, row, col, delta_row, delta_col, stone_type):
+        count = 0
+        current_row = row + delta_row
+        current_col = col + delta_col
+
+        while (
+            0 <= current_row < self.boardSize
+            and 0 <= current_col < self.boardSize
+            and state[current_row][current_col] == stone_type
+        ):
+            count += 1
+            current_row += delta_row
+            current_col += delta_col
+        return count
+
+    def get_move_priority(self, state, row, col, current_player_stone):
+        opponent_stone = (
+            Stone.OPPONENT if current_player_stone == Stone.BRAIN else Stone.BRAIN
+        )
+        score = 0
+        directions = [(0, 1), (1, 0), (1, 1), (1, -1)]
+
+        for delta_row, delta_col in directions:
+            my_stones = self.count_continuous(
+                state, row, col, delta_row, delta_col, current_player_stone
+            ) + self.count_continuous(state, row, col, -delta_row, -delta_col, current_player_stone)
+
+            opp_stones = self.count_continuous(
+                state, row, col, delta_row, delta_col, opponent_stone
+            ) + self.count_continuous(state, row, col, -delta_row, -delta_col, opponent_stone)
+
+            if my_stones >= 4:
+                return 100000
+            if opp_stones >= 4:
+                return 50000
+
+            if my_stones == 3:
+                score += 10000
+            if opp_stones == 3:
+                score += 5000
+
+            if my_stones == 2:
+                score += 500
+            if opp_stones == 2:
+                score += 250
+
+            if my_stones == 1:
+                score += 50
+            if opp_stones == 1:
+                score += 25
+
+        return score
     def expand(self):
-        action = self.untried_actions.pop()
         new_state = [row[:] for row in self.state]
 
         player_to_move = self.get_current_player(self.state)
-        new_state[action[1]][action[0]] = (
+        stone_to_place = (
             Stone.BRAIN if player_to_move == Player.BRAIN else Stone.OPPONENT
         )
+
+        self.untried_actions.sort(
+            key=lambda action: self.get_move_priority(
+                self.state, action[0], action[1], stone_to_place
+            )
+        )
+
+        action = self.untried_actions.pop()
+        new_state[action[0]][action[1]] = stone_to_place
 
         child = MCTSNode(
             new_state,
@@ -135,24 +203,68 @@ class MCTSNode:
 
         return None
 
+    def check_win_at(self, state, row, column) -> Player | None:
+        stone: Stone = state[row][column]
+        if stone == Stone.NO_STONE:
+            return None
+
+        directions = [(0, 1), (1, 0), (1, 1), (1, -1)]
+        for delta_row, delta_col in directions:
+            count = 1
+            for direction in [1, -1]:
+                r, c = row + delta_row * direction, column + delta_col * direction
+                while (
+                    0 <= r < self.boardSize
+                    and 0 <= c < self.boardSize
+                    and state[r][c] == stone
+                ):
+                    count += 1
+                    r += delta_row * direction
+                    c += delta_col * direction
+            if count >= 5:
+                return Player.BRAIN if stone == Stone.BRAIN else Player.OPPONENT
+        return None
+
     def rollout(self):
         current_rollout_state = [row[:] for row in self.state]
         player = self.get_current_player(current_rollout_state)
+        last_row: Optional[int] = None
+        last_col: Optional[int] = None
+        max_rollout_depth = 50
 
-        while True:
-            winner = self.check_win_state(current_rollout_state)
-            if winner is not None:
-                return winner
+        for _ in range(max_rollout_depth):
+            if last_row is not None:
+                winner = self.check_win_at(current_rollout_state, last_row, last_col)
+                if winner is not None:
+                    return winner
 
             actions = self.get_available_actions(current_rollout_state)
             if not actions:
                 return None
 
-            move = random.choice(actions)
-            current_rollout_state[move[1]][move[0]] = (
-                Stone.BRAIN if player == Player.BRAIN else Stone.OPPONENT
-            )
+            current_stone = Stone.BRAIN if player == Player.BRAIN else Stone.OPPONENT
+            
+            if random.random() < 0.1:
+                if len(actions) > 10:
+                    sample_actions = random.sample(actions, 10)
+                else:
+                    sample_actions = actions
+                    
+                best_action = max(
+                    sample_actions,
+                    key=lambda action: self.get_move_priority(
+                        current_rollout_state, action[0], action[1], current_stone
+                    ),
+                )
+                move_row, move_col = best_action
+            else:
+                move_row, move_col = random.choice(actions)
+
+            current_rollout_state[move_row][move_col] = current_stone
+            last_row, last_col = move_row, move_col
             player = Player.OPPONENT if player == Player.BRAIN else Player.BRAIN
+
+        return None
 
     def backpropagate(self, winner):
         self.visits += 1
