@@ -1,6 +1,8 @@
+import time
 from typing import List
 from enum import Enum, auto
 from Types.state import State
+from Utils.timer import timer
 
 
 class Stone(Enum):
@@ -92,20 +94,26 @@ class Game:
         return False
 
     def alpha_beta_minmax(
-        self, depth: int, alpha, beta, maximazingPlayer: bool
+        self, depth: int, alpha, beta, start, maximazingPlayer: bool
     ) -> float:
         if self.is_terminal() or depth == 0:
             return self.evaluate()
+        elapsed = time.perf_counter() - start
+        if elapsed > 4.5:
+            return 0
 
         if maximazingPlayer:
             maxEval: float = -999999
             for row, column in self.getAvailableAction():
                 self.placeStone(Stone.BRAIN, row, column)
-                eval = self.alpha_beta_minmax(depth - 1, alpha, beta, False)
+                eval = self.alpha_beta_minmax(depth - 1, alpha, beta, start, False)
+                elapsed = time.perf_counter() - start
                 self.board[row][column] = Stone.NO_STONE
                 maxEval = max(maxEval, eval)
                 alpha = max(alpha, eval)
                 if beta <= alpha:
+                    break
+                if elapsed > 4.0:
                     break
             return maxEval
 
@@ -113,11 +121,13 @@ class Game:
             minEval: float = 999999
             for row, column in self.getAvailableAction():
                 self.placeStone(Stone.OPPONENT, row, column)
-                eval = self.alpha_beta_minmax(depth - 1, alpha, beta, True)
+                eval = self.alpha_beta_minmax(depth - 1, alpha, beta, start, True)
                 self.board[row][column] = Stone.NO_STONE
                 minEval = min(minEval, eval)
                 beta = min(beta, eval)
                 if beta <= alpha:
+                    break
+                if elapsed > 4.0:
                     break
             return minEval
 
@@ -147,6 +157,7 @@ class Game:
 
         return False
 
+    # @timer
     def computeMove(self) -> tuple[int, int]:
         for row, column in self.getAvailableAction():
             self.placeStone(Stone.BRAIN, row, column)
@@ -175,9 +186,12 @@ class Game:
         alpha = -999999
         beta = 999999
 
+        start = time.perf_counter()
         for row, column in self.getAvailableAction():
             self.placeStone(Stone.BRAIN, row, column)
-            score = self.alpha_beta_minmax(2, alpha, beta, False)
+            score = self.alpha_beta_minmax(2, alpha, beta, start, False)
+            elapsed = time.perf_counter() - start
+            # print(f"alpha_beta: {elapsed:.4f}s")
             self.board[row][column] = Stone.NO_STONE
 
             if score > bestScore:
@@ -185,8 +199,14 @@ class Game:
                 bestMove = (row, column)
 
             alpha = max(alpha, score)
+            if elapsed >= 3.:
+                break
 
         if bestMove is None:
+            for row, column in self.getAvailableAction():
+                if self.board[row][column] == Stone.NO_STONE:
+                    self.placeStone(Stone.BRAIN, row, column)
+                    return (row, column)
             raise Exception("ERROR no move available")
 
         self.placeStone(Stone.BRAIN, bestMove[0], bestMove[1])
