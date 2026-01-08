@@ -99,7 +99,7 @@ class Game:
 
         if maximazingPlayer:
             maxEval: float = -999999
-            for column, row in self.getAvailableAction():
+            for row, column in self.getAvailableAction():
                 self.placeStone(Stone.BRAIN, row, column)
                 eval = self.alpha_beta_minmax(depth - 1, alpha, beta, False)
                 self.board[row][column] = Stone.NO_STONE
@@ -111,7 +111,7 @@ class Game:
 
         else:
             minEval: float = 999999
-            for column, row in self.getAvailableAction():
+            for row, column in self.getAvailableAction():
                 self.placeStone(Stone.OPPONENT, row, column)
                 eval = self.alpha_beta_minmax(depth - 1, alpha, beta, True)
                 self.board[row][column] = Stone.NO_STONE
@@ -148,13 +148,13 @@ class Game:
         return False
 
     def computeMove(self) -> tuple[int, int]:
-        for column, row in self.getAvailableAction():
+        for row, column in self.getAvailableAction():
             self.placeStone(Stone.BRAIN, row, column)
             if self.checkWin(Stone.BRAIN, row, column) == State.WIN:
                 return (row, column)
             self.board[row][column] = Stone.NO_STONE
 
-        for column, row in self.getAvailableAction():
+        for row, column in self.getAvailableAction():
             self.placeStone(Stone.OPPONENT, row, column)
             if self.checkWin(Stone.OPPONENT, row, column) == State.WIN:
                 self.board[row][column] = Stone.NO_STONE
@@ -162,7 +162,7 @@ class Game:
                 return (row, column)
             self.board[row][column] = Stone.NO_STONE
 
-        for column, row in self.getAvailableAction():
+        for row, column in self.getAvailableAction():
             self.placeStone(Stone.OPPONENT, row, column)
             if self.checkThreat(Stone.OPPONENT, row, column, 4):
                 self.board[row][column] = Stone.NO_STONE
@@ -175,7 +175,7 @@ class Game:
         alpha = -999999
         beta = 999999
 
-        for column, row in self.getAvailableAction():
+        for row, column in self.getAvailableAction():
             self.placeStone(Stone.BRAIN, row, column)
             score = self.alpha_beta_minmax(2, alpha, beta, False)
             self.board[row][column] = Stone.NO_STONE
@@ -198,7 +198,7 @@ class Game:
         for row in range(self.boardSize):
             print("|", end="")
             for column in range(self.boardSize):
-                match self.board[row][column]:
+                match self.board[column][row]:
                     case Stone.NO_STONE:
                         print(" ", end="|")
                     case Stone.BRAIN:
@@ -233,25 +233,37 @@ class Game:
         return State.RUN
 
     def getAvailableAction(self) -> List[tuple[int, int]]:
-        if self.getIsVanilla():
-            center = self.boardSize // 2
-            return [(center, center)]
+        is_board_empty = self.getIsVanilla()
 
-        available_actions_set = set()
-        radius = 1
+        if is_board_empty:
+            center_position = self.boardSize // 2
+            return [(center_position, center_position)]
 
-        for row in range(self.boardSize):
-            for column in range(self.boardSize):
-                if self.board[row][column] != Stone.NO_STONE:
-                    for i in range(-radius, radius + 1):
-                        for j in range(-radius, radius + 1):
-                            ni = row + i
-                            nj = column + j
+        adjacent_actions_set = set()
+        neighborhood_radius = 2
+
+        for row_index in range(self.boardSize):
+            for col_index in range(self.boardSize):
+                if self.board[row_index][col_index] != Stone.NO_STONE:
+                    for delta_row in range(
+                        -neighborhood_radius, neighborhood_radius + 1
+                    ):
+                        for delta_col in range(
+                            -neighborhood_radius, neighborhood_radius + 1
+                        ):
+                            neighbor_row = row_index + delta_row
+                            neighbor_col = col_index + delta_col
+
                             if (
-                                0 <= ni < self.boardSize
-                                and 0 <= nj < self.boardSize
-                                and self.board[ni][nj] == Stone.NO_STONE
+                                0 <= neighbor_row < self.boardSize
+                                and 0 <= neighbor_col < self.boardSize
                             ):
-                                available_actions_set.add((nj, ni))
+                                if (
+                                    self.board[neighbor_row][neighbor_col]
+                                    == Stone.NO_STONE
+                                ):
+                                    adjacent_actions_set.add(
+                                        (neighbor_row, neighbor_col)
+                                    )
 
-        return list(available_actions_set)
+        return list(adjacent_actions_set)
