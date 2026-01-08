@@ -1,5 +1,5 @@
 import time
-from typing import List
+from typing import List, Tuple
 from enum import Enum, auto
 from Types.state import State
 from Utils.timer import timer
@@ -49,7 +49,7 @@ class Game:
                     if self.checkWin(Stone.BRAIN, row, column) == State.WIN:
                         return 1000
                 elif self.board[row][column] == Stone.OPPONENT:
-                    if self.checkWin(Stone.OPPONENT, row, column) == State.WIN:
+                    if self.checkWin(Stone.OPPONENT, row, column) == State.LOSE:
                         return -1000
 
         score = 0
@@ -158,24 +158,54 @@ class Game:
                 return True
 
         return False
+    
+    def checkOpenFour(self, stone: Stone, row: int, column: int) -> bool:
+        directions = [(0, 1), (1, 0), (1, 1), (1, -1)]
+        
+        for delta_row, delta_col in directions:
+            count = 1
+            
+            for direction in [1, -1]:
+                current_row = row + delta_row * direction
+                current_col = column + delta_col * direction
+                
+                while (0 <= current_row < self.boardSize and 0 <= current_col < self.boardSize 
+                       and self.board[current_row][current_col] == stone):
+                    count += 1
+                    current_row += delta_row * direction
+                    current_col += delta_col * direction
+            
+            if count >= 4:
+                return True
+        
+        return False
 
     # @timer
     def computeMove(self) -> tuple[int, int]:
-        for row, column in self.getAvailableAction():
+        available_actions = self.getAvailableAction()
+        for row, column in available_actions:
             self.placeStone(Stone.BRAIN, row, column)
             if self.checkWin(Stone.BRAIN, row, column) == State.WIN:
                 return (row, column)
             self.board[row][column] = Stone.NO_STONE
 
-        for row, column in self.getAvailableAction():
+        for row, column in available_actions:
             self.placeStone(Stone.OPPONENT, row, column)
-            if self.checkWin(Stone.OPPONENT, row, column) == State.WIN:
+            if self.checkWin(Stone.OPPONENT, row, column) == State.LOSE:
                 self.board[row][column] = Stone.NO_STONE
                 self.placeStone(Stone.BRAIN, row, column)
                 return (row, column)
             self.board[row][column] = Stone.NO_STONE
 
-        for row, column in self.getAvailableAction():
+        for row, column in available_actions:
+            self.placeStone(Stone.OPPONENT, row, column)
+            if self.checkOpenFour(Stone.OPPONENT, row, column):
+                self.board[row][column] = Stone.NO_STONE
+                self.placeStone(Stone.BRAIN, row, column)
+                return (row, column)
+            self.board[row][column] = Stone.NO_STONE
+
+        for row, column in available_actions:
             self.placeStone(Stone.OPPONENT, row, column)
             if self.checkThreat(Stone.OPPONENT, row, column, 4):
                 self.board[row][column] = Stone.NO_STONE
@@ -183,15 +213,17 @@ class Game:
                 return (row, column)
             self.board[row][column] = Stone.NO_STONE
 
+        sorted_actions = self.sortMovesByPriority(available_actions)
+
         bestScore: float = -999999
         bestMove: tuple[int, int] | None = None
         alpha = -999999
         beta = 999999
 
         start = time.perf_counter()
-        for row, column in self.getAvailableAction():
+        for row, column in sorted_actions:
             self.placeStone(Stone.BRAIN, row, column)
-            score = self.alpha_beta_minmax(2, alpha, beta, start, False)
+            score = self.alpha_beta_minmax(4, alpha, beta, start, False)
             elapsed = time.perf_counter() - start
             # print(f"alpha_beta: {elapsed:.4f}s")
             self.board[row][column] = Stone.NO_STONE
@@ -205,7 +237,7 @@ class Game:
                 break
 
         if bestMove is None:
-            for row, column in self.getAvailableAction():
+            for row, column in available_actions:
                 if self.board[row][column] == Stone.NO_STONE:
                     self.placeStone(Stone.BRAIN, row, column)
                     return (row, column)
@@ -253,6 +285,33 @@ class Game:
                 return State.WIN if stone == Stone.BRAIN else State.LOSE
 
         return State.RUN
+
+    def sortMovesByPriority(self, moves: List[tuple[int, int]]) -> List[tuple[int, int]]:
+        def score_move(move):
+            row, column = move
+            score = 0
+            
+            self.placeStone(Stone.BRAIN, row, column)
+            if self.checkThreat(Stone.BRAIN, row, column, 4):
+                score += 1000
+            elif self.checkThreat(Stone.BRAIN, row, column, 3):
+                score += 100
+            self.board[row][column] = Stone.NO_STONE
+            
+            self.placeStone(Stone.OPPONENT, row, column)
+            if self.checkThreat(Stone.OPPONENT, row, column, 4):
+                score += 500
+            elif self.checkThreat(Stone.OPPONENT, row, column, 3):
+                score += 50
+            self.board[row][column] = Stone.NO_STONE
+            
+            center = self.boardSize // 2
+            distance_from_center = abs(row - center) + abs(column - center)
+            score -= distance_from_center * 0.1
+            
+            return score
+    
+        return sorted(moves, key=score_move, reverse=True)
 
     def getAvailableAction(self) -> List[tuple[int, int]]:
         is_board_empty = self.getIsVanilla()
