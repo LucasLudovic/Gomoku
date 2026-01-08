@@ -104,11 +104,15 @@ class MCTSNode:
         for delta_row, delta_col in directions:
             my_stones = self.count_continuous(
                 state, row, col, delta_row, delta_col, current_player_stone
-            ) + self.count_continuous(state, row, col, -delta_row, -delta_col, current_player_stone)
+            ) + self.count_continuous(
+                state, row, col, -delta_row, -delta_col, current_player_stone
+            )
 
             opp_stones = self.count_continuous(
                 state, row, col, delta_row, delta_col, opponent_stone
-            ) + self.count_continuous(state, row, col, -delta_row, -delta_col, opponent_stone)
+            ) + self.count_continuous(
+                state, row, col, -delta_row, -delta_col, opponent_stone
+            )
 
             if my_stones >= 4:
                 return 100000
@@ -131,6 +135,7 @@ class MCTSNode:
                 score += 25
 
         return score
+
     def expand(self):
         new_state = [row[:] for row in self.state]
 
@@ -155,18 +160,34 @@ class MCTSNode:
             player=player_to_move,
             boardSize=self.boardSize,
         )
+        child.visits = 1
+        child.wins = 0
         self.children.append(child)
         return child
 
     def upper_confidence_bound(self, child, coeff: float):
+        if child.visits == 0:
+            return 1000.0
+
+        if self.visits <= 0:
+            return child.wins / max(child.visits, 1)
+
+        if self.visits < child.visits:
+            return child.wins / child.visits
+
         exploit = child.wins / child.visits
-        explore = coeff * math.sqrt(math.log(self.visits) / child.visits)
+        
+        try:
+            log_visits = min(math.log(self.visits), 100)
+            explore = coeff * math.sqrt(log_visits / child.visits)
+        except (ValueError, OverflowError):
+            explore = coeff * 10
+        
         return exploit + explore
 
     def get_best_child(self, coeff=1.4):
-        for child in self.children:
-            if child.visits == 0:
-                return child
+        if not self.children:
+            return None
 
         return max(
             self.children, key=lambda child: self.upper_confidence_bound(child, coeff)
@@ -243,13 +264,13 @@ class MCTSNode:
                 return None
 
             current_stone = Stone.BRAIN if player == Player.BRAIN else Stone.OPPONENT
-            
+
             if random.random() < 0.1:
                 if len(actions) > 10:
                     sample_actions = random.sample(actions, 10)
                 else:
                     sample_actions = actions
-                    
+
                 best_action = max(
                     sample_actions,
                     key=lambda action: self.get_move_priority(
