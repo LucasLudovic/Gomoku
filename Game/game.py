@@ -53,7 +53,7 @@ class Game:
                         return -1000
 
         score = 0
-        score += self.evaluateThreats(Stone.BRAIN) * 10
+        score += self.evaluateThreats(Stone.BRAIN) * 15
         score -= self.evaluateThreats(Stone.OPPONENT) * 10
 
         return score
@@ -79,8 +79,10 @@ class Game:
                             column_value += delta_col
 
                         if count == 4:
-                            threats += 5
+                            threats += 50
                         elif count == 3:
+                            threats += 10
+                        elif count == 2:
                             threats += 2
 
         return threats
@@ -99,8 +101,8 @@ class Game:
         if self.is_terminal() or depth == 0:
             return self.evaluate()
         elapsed = time.perf_counter() - start
-        if elapsed > 4.5:
-            return 0
+        if elapsed > 4.2:
+            return self.evaluate()
 
         if maximazingPlayer:
             maxEval: float = -999999
